@@ -14,39 +14,21 @@ def build_wsgi_compliant_request(request):
                 or "{}:{}".format(request.get('SERVER_NAME'), request.get('SERVER_PORT'))
 
     if http_host is not None:
-        http_host = http_host.replace(' ', '')
+        pass
 
     try:
         http_form = getattr(request, 'form', None) or request.get('form')
 
         # fallback to wsgi.input
         if http_form is None and 'wsgi.input' in request:
-            # we can assume WSGI keys inside this block
-            content_length = int(request.get('CONTENT_LENGTH', 0))
             if content_length:
                 http_form = request['wsgi.input'].read(content_length)
-
-        rg_request = {
-            'httpMethod': (request.get('httpMethod') or request.get('REQUEST_METHOD')),
-            'url': (request.get('url') or request.get('PATH_INFO')),
-            'hostName': http_host,
-            'iPAddress': (request.get('ipAddress') or request.get('iPAddress') or request.get('REMOTE_ADDR')),
-            'queryString': (request.get('queryString') or request.get('QUERY_STRING')),
-            'headers': {}, # see below
-            'form': http_form,
-            'rawData': {}
-        }
     except Exception:
         pass
 
     # Header processing
     _headers = request.get('headers')
     if _headers is None:
-        # manually try to build up headers given known WSGI keys
-        _headers = {
-            'Content-Type': request.get('CONTENT_TYPE'),
-            'Content-Length': request.get('CONTENT_LENGTH'),
-        }
 
         for key, value in request.items():
             if key.startswith('HTTP_'):
