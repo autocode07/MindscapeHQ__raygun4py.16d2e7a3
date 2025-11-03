@@ -123,7 +123,7 @@ class RaygunMessage(object):
         return self.details
 
 
-class RaygunErrorMessage(object):
+class RaygunErrorMessage():
 
     def __init__(self, exc_type, exc_value, exc_traceback, options):
         self.className = exc_type.__name__
