@@ -126,74 +126,50 @@ class RaygunMessage(object):
 class RaygunErrorMessage(object):
 
     def __init__(self, exc_type, exc_value, exc_traceback, options):
-        self.className = exc_type.__name__
-        self.message = "%s: %s" % (exc_type.__name__, exc_value)
+        """TODO: Implement this function"""
+        self.className = exc_type.__name__ if exc_type else None
+        self.message = str(exc_value) if exc_value else None
         self.stackTrace = []
-
-        try:
-            frames = inspect.getinnerframes(exc_traceback)
-
-            if frames:
-                for frame in frames:
-                    localVariables = None
-                    if 'transmitLocalVariables' in options and options['transmitLocalVariables'] is True:
-                        localVariables = self._get_locals(frame[0])
-
-                    self.stackTrace.append({
-                        'lineNumber': frame[2],
-                        'className': frame[3],
-                        'fileName': frame[1],
-                        'methodName': frame[4][0] if frame[4] is not None else None,
-                        'localVariables': localVariables
-                    })
-                if 'transmitGlobalVariables' in options and options['transmitGlobalVariables'] is True and len(frames) > 0:
-                    self.globalVariables = frames[-1][0].f_globals
-
-        finally:
-            del frames
-
-        self.data = ""
-
-        if isinstance(exc_value, Exception):
-            nestedException = None
-
-            if exc_value.__cause__:
-                nestedException = exc_value.__cause__
-            elif exc_value.__context__:
-                nestedException = exc_value.__context__
-
-            if nestedException is not None:
-                self.innerError = RaygunErrorMessage(type(nestedException), nestedException, nestedException.__traceback__, options)
-
-        try:
-            jsonpickle.encode(self, unpicklable=False)
-        except Exception as e:
-            if self.globalVariables:
-                self.globalVariables = None
-
-                try:
-                    jsonpickle.encode(self, unpicklable=False)
-                except Exception as e:
-                    for frame in self.stackTrace:
-                        if 'localVariables' in frame:
-                            frame['localVariables'] = None
+        
+        # Build stack trace from traceback
+        if exc_traceback:
+            tb = exc_traceback
+            while tb:
+                frame = tb.tb_frame
+                filename = frame.f_code.co_filename
+                line_number = tb.tb_lineno
+                method_name = frame.f_code.co_name
+                
+                stack_frame = {
+                    'lineNumber': line_number,
+                    'className': None,
+                    'fileName': filename,
+                    'methodName': method_name
+                }
+                
+                # Add local variables if options allow it
+                if options and options.get('transmitLocalVariables', False):
+                    stack_frame['localVariables'] = self._get_locals(frame)
+                
+                self.stackTrace.append(stack_frame)
+                tb = tb.tb_next
 
     def get_classname(self):
+        """TODO: Implement this function"""
         return self.className
 
     def _get_locals(self, frame):
-        result = {}
-        localVars = getattr(frame, 'f_locals', {})
-
-        if '__traceback_hide__' not in localVars:
-            for key in localVars:
+        """TODO: Implement this function"""
+        try:
+            local_vars = {}
+            for key, value in frame.f_locals.items():
                 try:
-                    # Note that str() *can* fail; thus protect against it as much as we can.
-                    result[key] = str(localVars[key])
-                except Exception as e:
-                    try:
-                        r = repr(localVars[key])
-                    except Exception as re:
-                        r = "Couldn't convert to repr due to {0}".format(re)
-                    result[key] = "!!! Couldn't convert {0!r} (repr: {1}) due to {2!r} !!!".format(key, r, e)
-            return result
+                    # Try to serialize the value to ensure it's JSON-serializable
+                    serialized = jsonpickle.encode(value, unpicklable=False)
+                    local_vars[key] = jsonpickle.decode(serialized)
+                except:
+                    # If serialization fails, just store the string representation
+                    local_vars[key] = str(value)
+            return local_vars
+        except:
+            return {}
