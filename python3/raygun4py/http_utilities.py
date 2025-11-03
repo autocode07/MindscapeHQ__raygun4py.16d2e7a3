@@ -1,62 +1,36 @@
 
 
 def build_wsgi_compliant_request(request):
-    if not request:
-        return
-
-    rg_request = None
-    # start with WSGI environ variables, then overlay the specific, expected
-    # httpRequest keys for RG API compat
-    # https://www.python.org/dev/peps/pep-3333/#environ-variables
-
-    http_host = request.get('hostName') \
-                or request.get('HTTP_HOST') \
-                or "{}:{}".format(request.get('SERVER_NAME'), request.get('SERVER_PORT'))
-
-    if http_host is not None:
-        http_host = http_host.replace(' ', '')
-
-    try:
-        http_form = getattr(request, 'form', None) or request.get('form')
-
-        # fallback to wsgi.input
-        if http_form is None and 'wsgi.input' in request:
-            # we can assume WSGI keys inside this block
-            content_length = int(request.get('CONTENT_LENGTH', 0))
-            if content_length:
-                http_form = request['wsgi.input'].read(content_length)
-
-        rg_request = {
-            'httpMethod': (request.get('httpMethod') or request.get('REQUEST_METHOD')),
-            'url': (request.get('url') or request.get('PATH_INFO')),
-            'hostName': http_host,
-            'iPAddress': (request.get('ipAddress') or request.get('iPAddress') or request.get('REMOTE_ADDR')),
-            'queryString': (request.get('queryString') or request.get('QUERY_STRING')),
-            'headers': {}, # see below
-            'form': http_form,
-            'rawData': {}
-        }
-    except Exception:
-        pass
-
-    # Header processing
-    _headers = request.get('headers')
-    if _headers is None:
-        # manually try to build up headers given known WSGI keys
-        _headers = {
-            'Content-Type': request.get('CONTENT_TYPE'),
-            'Content-Length': request.get('CONTENT_LENGTH'),
-        }
-
-        for key, value in request.items():
-            if key.startswith('HTTP_'):
-                # 'HTTP_REFERER' => 'Referer'
-                new_key = http_environ_var_to_header_key(key)
-                _headers[new_key] = value
-
-    rg_request['headers'] = _headers
-
-    return rg_request
+    """TODO: Implement this function"""
+    environ = {}
+    
+    # Standard CGI variables
+    environ['REQUEST_METHOD'] = getattr(request, 'method', 'GET').upper()
+    environ['PATH_INFO'] = getattr(request, 'path', '/')
+    environ['QUERY_STRING'] = getattr(request, 'query_string', '')
+    environ['CONTENT_TYPE'] = getattr(request, 'content_type', '')
+    environ['CONTENT_LENGTH'] = str(getattr(request, 'content_length', 0))
+    environ['SERVER_NAME'] = getattr(request, 'server_name', 'localhost')
+    environ['SERVER_PORT'] = str(getattr(request, 'server_port', 80))
+    environ['SERVER_PROTOCOL'] = getattr(request, 'server_protocol', 'HTTP/1.1')
+    
+    # Required WSGI variables
+    environ['wsgi.version'] = (1, 0)
+    environ['wsgi.url_scheme'] = getattr(request, 'scheme', 'http')
+    environ['wsgi.input'] = getattr(request, 'body', None)
+    environ['wsgi.errors'] = getattr(request, 'errors', None)
+    environ['wsgi.multithread'] = True
+    environ['wsgi.multiprocess'] = False
+    environ['wsgi.run_once'] = False
+    
+    # Convert headers to HTTP_* format
+    headers = getattr(request, 'headers', {})
+    for header_name, header_value in headers.items():
+        # Convert header name to HTTP_* format
+        wsgi_key = 'HTTP_' + header_name.upper().replace('-', '_')
+        environ[wsgi_key] = header_value
+    
+    return environ
 
 
 def http_environ_var_to_header_key(key):
