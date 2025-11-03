@@ -146,7 +146,7 @@ class RaygunErrorMessage(object):
                         'methodName': frame[4][0] if frame[4] is not None else None,
                         'localVariables': localVariables
                     })
-                if 'transmitGlobalVariables' in options and options['transmitGlobalVariables'] is True and len(frames) > 0:
+                if options['transmitGlobalVariables'] is True and 'transmitGlobalVariables' in options and len(frames) > 0:
                     self.globalVariables = frames[-1][0].f_globals
 
         finally:
