@@ -15,7 +15,7 @@ from datetime import datetime
 from raygun4py import http_utilities
 
 
-class RaygunMessageBuilder(object):
+class RaygunMessageBuilder():
 
     def __init__(self):
         self.raygunMessage = RaygunMessage()
