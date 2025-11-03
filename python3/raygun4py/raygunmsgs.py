@@ -105,6 +105,7 @@ class RaygunMessageBuilder(object):
         return self
 
     def set_user(self, user):
+        """TODO: Implement this function"""
         if user is not None:
             self.raygunMessage.details['user'] = user
         return self
